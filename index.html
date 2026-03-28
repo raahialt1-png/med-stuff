@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medication Tracker</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; display: flex; justify-content: center; }
+        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { color: #2d3748; margin-top: 0; }
+        input, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { background: #4a90e2; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #357abd; }
+        .notify-btn { background: #48bb78; margin-bottom: 20px; }
+        .med-list { margin-top: 20px; border-top: 1px solid #eee; padding-top: 10px; }
+        .med-item { background: #fff; border: 1px solid #eee; padding: 10px; margin-bottom: 5px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .delete-btn { background: #f56565; width: auto; padding: 5px 10px; font-size: 12px; margin: 0; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Med Tracker</h2>
+    <button class="notify-btn" onclick="requestPermission()">🔔 Enable Notifications</button>
+    
+    <input type="text" id="medName" placeholder="Medication Name (e.g. Advil)">
+    <input type="time" id="medTime">
+    <button onclick="addMedication()">Add Medication</button>
+
+    <div id="medList" class="med-list"></div>
+</div>
+
+<script>
+    let medications = JSON.parse(localStorage.getItem('meds')) || [];
+
+    function requestPermission() {
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") alert("Notifications enabled!");
+        });
+    }
+
+    function addMedication() {
+        const name = document.getElementById('medName').value;
+        const time = document.getElementById('medTime').value;
+
+        if (name && time) {
+            medications.push({ name, time, id: Date.now() });
+            saveAndRender();
+            document.getElementById('medName').value = '';
+        }
+    }
+
+    function deleteMed(id) {
+        medications = medications.filter(m => m.id !== id);
+        saveAndRender();
+    }
+
+    function saveAndRender() {
+        localStorage.setItem('meds', JSON.stringify(medications));
+        const list = document.getElementById('medList');
+        list.innerHTML = '<h3>Your Schedule</h3>';
+        medications.forEach(med => {
+            list.innerHTML += `
+                <div class="med-item">
+                    <span><strong>${med.time}</strong> - ${med.name}</span>
+                    <button class="delete-btn" onclick="deleteMed(${med.id})">Delete</button>
+                </div>
+            `;
+        });
+    }
+
+    // Check for notifications every 60 seconds
+    setInterval(() => {
+        const now = new Date();
+        const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        
+        medications.forEach(med => {
+            if (med.time === currentTime) {
+                new Notification("Medication Reminder", {
+                    body: `It's time to take your ${med.name}!`,
+                    icon: "https://cdn-icons-png.flaticon.com/512/822/822143.png"
+                });
+            }
+        });
+    }, 60000);
+
+    // Initial render
+    saveAndRender();
+</script>
+
+</body>
+</html>
